@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, RefreshControl, Image, ActivityIndicator } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { getProducts, getCategories } from '../api'
 import { strings } from '../../lib/lang'
 
@@ -18,7 +18,11 @@ export default function ProductsTab() {
   const t = strings[lang]
   const isManager = ['OWNER', 'MANAGER'].includes(user?.role)
 
-  useEffect(() => { init() }, [])
+  const mountedRef = useRef(false)
+  useFocusEffect(useCallback(() => {
+    if (!mountedRef.current) { mountedRef.current = true; init() }
+    else { fetchData() }
+  }, []))
 
   const init = async () => {
     const savedLang = await SecureStore.getItemAsync('lang')

@@ -179,7 +179,9 @@ export default function CustomerDetailScreen() {
           {(() => {
             const orders = customer.orders || []
             const totalSpent = orders.reduce((sum, o) => sum + (o.paidAmount || 0), 0)
-            const totalDue   = orders.reduce((sum, o) => sum + Math.max(0, (o.totalPrice || 0) - (o.paidAmount || 0)), 0)
+            const totalDue   = orders
+              .filter(o => o.status !== 'CANCELLED')
+              .reduce((sum, o) => sum + Math.max(0, (o.totalPrice || 0) - (o.paidAmount || 0)), 0)
             const activeOrders = orders.filter(o => ['PENDING', 'CONFIRMED'].includes(o.status)).length
             return (
               <>

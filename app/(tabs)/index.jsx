@@ -1,7 +1,7 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, Alert, ActivityIndicator } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
-import { router, useNavigation } from 'expo-router'
+import { router, useNavigation, useFocusEffect } from 'expo-router'
 import { CommonActions } from '@react-navigation/native'
 import { getDashboard } from '../api'
 import { strings } from '../../lib/lang'
@@ -18,7 +18,11 @@ export default function DashboardTab() {
 
   const t = strings[lang]
 
-  useEffect(() => { init() }, [])
+  const mountedRef = useRef(false)
+  useFocusEffect(useCallback(() => {
+    if (!mountedRef.current) { mountedRef.current = true; init() }
+    else { fetch() }
+  }, []))
 
   const init = async () => {
     const savedLang = await SecureStore.getItemAsync('lang')

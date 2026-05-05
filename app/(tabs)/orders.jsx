@@ -32,7 +32,7 @@ export default function OrdersTab() {
   const mountedRef = useRef(false)
   useFocusEffect(useCallback(() => {
     if (!mountedRef.current) { mountedRef.current = true; init() }
-    else { fetchOrders() }
+    else { fetchOrders(); fetchMeta() }
   }, []))
 
   const init = async () => {
@@ -250,7 +250,7 @@ export default function OrdersTab() {
             {isManager && o.status === 'CONFIRMED' && (
               <View style={s.actions}>
                 <TouchableOpacity style={[s.actionBtn, { backgroundColor: '#dcfce7', flex: 1 }]} onPress={() => handleUpdateStatus(o.id, 'COMPLETED')}>
-                  <Text style={[s.actionText, { color: '#166634' }]}>{t.completed}</Text>
+                  <Text style={[s.actionText, { color: '#166534' }]}>{t.completed}</Text>
                 </TouchableOpacity>
               </View>
             )}
