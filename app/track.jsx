@@ -14,7 +14,7 @@ const STATUS_META = {
 
 const STEPS = ['PREPARING', 'DISPATCHED', 'OUT_FOR_DELIVERY', 'DELIVERED']
 
-const VEHICLE_EMOJI = { BIKE: '🏍️', AUTO: '🛺', CAR: '🚗', TRUCK: '🚛', CYCLE: '🚲' }
+const VEHICLE_EMOJI = { BIKE: '🏍️', AUTO: '🛺', VAN: '🚐', CYCLE: '🚲' }
 
 function fmt(dt) {
   if (!dt) return null
