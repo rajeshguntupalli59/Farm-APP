@@ -516,7 +516,7 @@ export default function DeliveryScreen() {
                   {/* Vehicle type */}
                   <View style={s.infoRow}>
                     <Text style={s.infoLabel}>{vehicle.emoji}</Text>
-                    <Text style={s.infoVal}>{p.vehicleType}</Text>
+                    <Text style={s.infoVal}>{p.vehicle}</Text>
                   </View>
 
                   {/* Areas */}

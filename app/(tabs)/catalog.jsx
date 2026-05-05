@@ -45,7 +45,6 @@ export default function CatalogTab() {
   const isOwner = user?.role === 'OWNER'
   const isCustomer = !isManager && !!customerUser
 
-  const mountedRef = useRef(false)
   const upiPendingRef = useRef(false)
   const upiOrderDataRef = useRef(null)
 
@@ -91,10 +90,7 @@ export default function CatalogTab() {
     setUser(parsedUser)
     const custData = await SecureStore.getItemAsync('customerUser')
     setCustomerUser(custData ? JSON.parse(custData) : null)
-    if (!mountedRef.current) {
-      mountedRef.current = true
-      fetchData(parsedUser)
-    }
+    fetchData(parsedUser)
   }
 
   const fetchData = async (u) => {
@@ -127,8 +123,7 @@ export default function CatalogTab() {
         })
         setCategories(cats)
       }
-    } catch (err) {
-      console.error(err)
+    } catch {
     } finally { setRefreshing(false) }
   }
 

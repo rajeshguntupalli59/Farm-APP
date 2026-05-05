@@ -24,7 +24,7 @@ export default function InventoryScreen() {
       const res = await getInventory()
       setItems(res.data.inventory || res.data.items || [])
     } catch (err) {
-      console.error(err)
+      if (err.response?.status === 401) { router.replace('/') }
     } finally {
       setRefreshing(false)
     }
