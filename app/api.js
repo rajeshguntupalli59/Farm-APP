@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store'
 // LIVE (after hosting): 'https://your-app.railway.app/api'
 const API_URL = 'http://192.168.0.16:5000/api'
 
-const api = axios.create({ baseURL: API_URL })
+const api = axios.create({ baseURL: API_URL, timeout: 10000 })
 
 api.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync('token')
@@ -117,7 +117,7 @@ export const sendCustomerOtp = (phone) => axios.post(`${API_URL}/customers/send-
 export const verifyCustomerOtp = (data) => axios.post(`${API_URL}/customers/verify-otp`, data)
 
 // CUSTOMER PORTAL — customer token
-const customerApi = axios.create({ baseURL: API_URL })
+const customerApi = axios.create({ baseURL: API_URL, timeout: 10000 })
 customerApi.interceptors.request.use(async (config) => {
   const token = await SecureStore.getItemAsync('customerToken')
   if (token) config.headers.Authorization = `Bearer ${token}`

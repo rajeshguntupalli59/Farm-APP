@@ -11,7 +11,7 @@ import * as Biometric from '../lib/biometric'
 import { getPushToken } from '../lib/notifications'
 
 const API_URL = 'http://192.168.0.16:5000/api'
-const loginApi = (phone) => axios.post(`${API_URL}/customers/login`, { phone })
+const loginApi = (phone) => axios.post(`${API_URL}/customers/login`, { phone }, { timeout: 10000 })
 
 const RESEND_WAIT = 30
 

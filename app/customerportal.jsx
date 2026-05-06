@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useFocusEffect } from 'expo-router'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
@@ -18,6 +18,9 @@ const STATUS = {
   COMPLETED:  { label: 'Completed',  color: '#166534', bg: '#dcfce7' },
   CANCELLED:  { label: 'Cancelled',  color: '#991b1b', bg: '#fee2e2' },
 }
+
+const ACTIVE_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED']
+const HISTORY_STATUSES = ['COMPLETED', 'CANCELLED']
 
 const PROGRESS_STEPS = [
   { key: 'PENDING',    label: 'Placed' },
@@ -74,6 +77,8 @@ export default function CustomerPortalScreen() {
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewComment, setReviewComment] = useState('')
   const [submittingReview, setSubmittingReview] = useState(false)
+  const [tab, setTab] = useState('active')
+  const [search, setSearch] = useState('')
 
   const mountedRef = useRef(false)
   useFocusEffect(useCallback(() => {
@@ -216,9 +221,29 @@ export default function CustomerPortalScreen() {
   if (!customer) return null
 
   const totalSpent = orders.reduce((s, o) => s + (o.paidAmount || 0), 0)
-  const totalBalance = orders
-    .filter(o => o.status !== 'CANCELLED')
-    .reduce((s, o) => s + Math.max(0, (o.totalPrice || 0) - (o.paidAmount || 0)), 0)
+  const totalBalance = orders.filter(o => o.status !== 'CANCELLED').reduce((s, o) => s + Math.max(0, (o.totalPrice || 0) - (o.paidAmount || 0)), 0)
+  const pendingBalanceOrders = orders.filter(o => o.status !== 'CANCELLED' && (o.totalPrice || 0) - (o.paidAmount || 0) > 0)
+
+  const buyAgainProducts = useMemo(() => {
+    const freq = {}
+    orders.filter(o => o.status === 'COMPLETED' && o.product?.id).forEach(o => {
+      const id = o.product.id
+      if (!freq[id]) freq[id] = { product: o.product, count: 0, lastOrder: o }
+      freq[id].count++
+    })
+    return Object.values(freq).sort((a, b) => b.count - a.count).slice(0, 4)
+  }, [orders])
+
+  const tabFiltered = orders.filter(o =>
+    tab === 'active' ? ACTIVE_STATUSES.includes(o.status) :
+    tab === 'history' ? HISTORY_STATUSES.includes(o.status) : true
+  )
+  const filteredOrders = search.trim()
+    ? tabFiltered.filter(o => o.product?.name?.toLowerCase().includes(search.toLowerCase()))
+    : tabFiltered
+
+  const activeCount = orders.filter(o => ACTIVE_STATUSES.includes(o.status)).length
+  const historyCount = orders.filter(o => HISTORY_STATUSES.includes(o.status)).length
 
   return (
     <View style={s.root}>
@@ -280,26 +305,77 @@ export default function CustomerPortalScreen() {
           <TouchableOpacity style={s.callBtn} onPress={() => Linking.openURL('tel:8897132032')}>
             <Text style={s.callBtnText}>📞 Call</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={s.waBtn}
-            onPress={() => Linking.openURL(`https://wa.me/918897132032?text=${encodeURIComponent(`Hi, I'm ${customer.name}. Need help.`)}`)}
-          >
+          <TouchableOpacity style={s.waBtn} onPress={() => Linking.openURL(`https://wa.me/918897132032?text=${encodeURIComponent(`Hi, I'm ${customer.name}. Need help.`)}`)}>
             <Text style={s.waBtnText}>💬</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Orders */}
-        <Text style={s.sectionTitle}>Your Orders ({orders.length})</Text>
-
-        {orders.length === 0 ? (
-          <View style={s.empty}>
-            <Text style={s.emptyEmoji}>📦</Text>
-            <Text style={s.emptyText}>No orders yet</Text>
-            <TouchableOpacity style={s.emptyBtn} onPress={() => router.push('/(tabs)/catalog')}>
-              <Text style={s.emptyBtnText}>🛒 Browse Products</Text>
+        {/* Pay All Balance */}
+        {totalBalance > 0 && (
+          <View style={s.balanceCard}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <Text style={s.balanceTitle}>💳 Outstanding Balance</Text>
+              <Text style={s.balanceAmount}>₹{totalBalance.toLocaleString('en-IN')}</Text>
+            </View>
+            {pendingBalanceOrders.map(o => (
+              <View key={o.id} style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+                <Text style={{ fontSize: 12, color: '#92400e' }}>{o.product?.name || `Order #${o.id}`}</Text>
+                <Text style={{ fontSize: 12, fontWeight: '700', color: '#dc2626' }}>₹{((o.totalPrice || 0) - (o.paidAmount || 0)).toLocaleString('en-IN')}</Text>
+              </View>
+            ))}
+            <TouchableOpacity style={s.payAllBtn} onPress={() => Linking.openURL(`https://wa.me/918897132032?text=${encodeURIComponent(`Hi, I'm ${customer.name} (${customer.phone}). I'd like to clear my outstanding balance of ₹${totalBalance.toLocaleString('en-IN')}.`)}`)}>
+              <Text style={s.payAllBtnText}>💬 Pay All Balance →</Text>
             </TouchableOpacity>
           </View>
-        ) : orders.map(order => {
+        )}
+
+        {/* Buy Again */}
+        {buyAgainProducts.length > 0 && (
+          <View style={s.buyAgainCard}>
+            <Text style={s.sectionTitle}>🔁 Buy Again</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -4 }}>
+              {buyAgainProducts.map(({ product, count, lastOrder }) => (
+                <TouchableOpacity key={product.id} style={s.buyAgainItem} onPress={() => handleReorder(lastOrder)}>
+                  <Text style={{ fontSize: 20 }}>{product.category?.emoji || '📦'}</Text>
+                  <Text style={s.buyAgainName}>{product.name}</Text>
+                  <Text style={s.buyAgainCount}>Ordered {count}×</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Search bar */}
+        <TextInput
+          style={s.searchInput}
+          value={search}
+          onChangeText={setSearch}
+          placeholder="🔍 Search orders..."
+          placeholderTextColor="#9ca3af"
+        />
+
+        {/* Tabs */}
+        <View style={s.tabRow}>
+          {[
+            { key: 'active', label: 'Active', count: activeCount },
+            { key: 'history', label: 'History', count: historyCount },
+            { key: 'all', label: 'All', count: orders.length },
+          ].map(t => (
+            <TouchableOpacity key={t.key} style={[s.tabBtn, tab === t.key && s.tabBtnActive]} onPress={() => setTab(t.key)}>
+              <Text style={[s.tabBtnText, tab === t.key && s.tabBtnTextActive]}>{t.label} ({t.count})</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {filteredOrders.length === 0 ? (
+          <View style={s.empty}>
+            <Text style={s.emptyEmoji}>📦</Text>
+            <Text style={s.emptyText}>{search ? 'No matching orders' : 'No orders here'}</Text>
+            {!search && <TouchableOpacity style={s.emptyBtn} onPress={() => router.push('/(tabs)/catalog')}>
+              <Text style={s.emptyBtnText}>🛒 Browse Products</Text>
+            </TouchableOpacity>}
+          </View>
+        ) : filteredOrders.map(order => {
           const st = STATUS[order.status] || STATUS.PENDING
           const balance = Math.max(0, (order.totalPrice || 0) - (order.paidAmount || 0))
           return (
@@ -376,7 +452,7 @@ export default function CustomerPortalScreen() {
             </View>
           )
         })}
-        {/* Bookings section */}
+        {/* Bookings */}
         {bookings.length > 0 && (
           <>
             <Text style={[s.sectionTitle, { marginTop: 8 }]}>📅 My Animal Bookings ({bookings.length})</Text>
@@ -541,4 +617,23 @@ const s = StyleSheet.create({
   cancelText: { color: '#374151', fontWeight: '600', fontSize: 15 },
   saveBtn: { flex: 2, backgroundColor: '#166534', borderRadius: 10, padding: 14, alignItems: 'center' },
   saveText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  // Balance
+  balanceCard: { backgroundColor: '#fff7ed', borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#fed7aa' },
+  balanceTitle: { fontSize: 13, fontWeight: '700', color: '#92400e' },
+  balanceAmount: { fontSize: 22, fontWeight: '900', color: '#dc2626' },
+  payAllBtn: { backgroundColor: '#dc2626', borderRadius: 10, padding: 12, alignItems: 'center', marginTop: 10 },
+  payAllBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  // Buy Again
+  buyAgainCard: { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#e5e7eb', elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4 },
+  buyAgainItem: { backgroundColor: '#f0fdf4', borderRadius: 12, padding: 12, marginRight: 10, alignItems: 'center', minWidth: 90, borderWidth: 1, borderColor: '#bbf7d0' },
+  buyAgainName: { fontSize: 12, fontWeight: '700', color: '#14532d', marginTop: 4, textAlign: 'center' },
+  buyAgainCount: { fontSize: 11, color: '#6b7280', marginTop: 2 },
+  // Search
+  searchInput: { backgroundColor: '#fff', borderRadius: 12, padding: 12, fontSize: 14, color: '#111827', borderWidth: 1, borderColor: '#e5e7eb', marginBottom: 10 },
+  // Tabs
+  tabRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  tabBtn: { flex: 1, paddingVertical: 8, borderRadius: 10, backgroundColor: '#f3f4f6', alignItems: 'center' },
+  tabBtnActive: { backgroundColor: '#166534' },
+  tabBtnText: { fontSize: 12, fontWeight: '600', color: '#6b7280' },
+  tabBtnTextActive: { color: '#fff' },
 })

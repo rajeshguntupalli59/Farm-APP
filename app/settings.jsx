@@ -14,7 +14,7 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     const init = async () => {
-      const data = await SecureStore.getItemAsync('userData')
+      const data = await SecureStore.getItemAsync('user')
       if (!data) { router.replace('/'); return }
       const user = JSON.parse(data)
       if (user.role !== 'OWNER') { Alert.alert('Access Denied', 'Only the owner can access settings.'); router.back(); return }
