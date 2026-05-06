@@ -15,6 +15,49 @@ import * as Biometric from '../lib/biometric'
 const API_URL = 'http://192.168.0.16:5000/api'
 const setupOwnerApi = (data) => axios.post(`${API_URL}/auth/setup-owner`, data)
 
+const getGreeting = () => {
+  const h = new Date().getHours()
+  if (h < 12) return 'Good morning'
+  if (h < 17) return 'Good afternoon'
+  return 'Good evening'
+}
+
+const BG_ICONS = [
+  // left strip
+  { icon: '🐐', top: 60,   left: 4,   size: 50, rotate: '-15deg' },
+  { icon: '🌱', top: 130,  left: 20,  size: 28, rotate: '10deg'  },
+  { icon: '🐓', top: 200,  left: 0,   size: 38, rotate: '-8deg'  },
+  { icon: '🥕', top: 270,  left: 18,  size: 32, rotate: '20deg'  },
+  { icon: '🐑', top: 340,  left: 0,   size: 44, rotate: '8deg'   },
+  { icon: '🌽', top: 410,  left: 14,  size: 40, rotate: '-20deg' },
+  { icon: '🐄', top: 480,  left: 0,   size: 48, rotate: '5deg'   },
+  { icon: '🥬', top: 550,  left: 18,  size: 34, rotate: '-15deg' },
+  { icon: '🐇', top: 620,  left: 0,   size: 38, rotate: '-10deg' },
+  { icon: '🍅', top: 690,  left: 14,  size: 32, rotate: '14deg'  },
+  { icon: '🐔', top: 760,  left: 0,   size: 40, rotate: '-5deg'  },
+  { icon: '🥦', top: 830,  left: 18,  size: 36, rotate: '18deg'  },
+  // right strip
+  { icon: '🐑', top: 60,   right: 4,  size: 44, rotate: '12deg'  },
+  { icon: '🍃', top: 130,  right: 20, size: 28, rotate: '-15deg' },
+  { icon: '🥕', top: 200,  right: 0,  size: 34, rotate: '20deg'  },
+  { icon: '🐐', top: 270,  right: 6,  size: 50, rotate: '-10deg' },
+  { icon: '🫑', top: 340,  right: 18, size: 32, rotate: '-18deg' },
+  { icon: '🐓', top: 410,  right: 0,  size: 40, rotate: '8deg'   },
+  { icon: '🍆', top: 480,  right: 14, size: 36, rotate: '-8deg'  },
+  { icon: '🐄', top: 550,  right: 0,  size: 48, rotate: '6deg'   },
+  { icon: '🌿', top: 620,  right: 18, size: 30, rotate: '15deg'  },
+  { icon: '🐇', top: 690,  right: 0,  size: 38, rotate: '-12deg' },
+  { icon: '🥑', top: 760,  right: 14, size: 32, rotate: '20deg'  },
+  { icon: '🌾', top: 830,  right: 0,  size: 44, rotate: '-6deg'  },
+  // top & bottom
+  { icon: '🥚', top: 20,   left: 100, size: 26, rotate: '-10deg' },
+  { icon: '🌻', top: 20,   left: 200, size: 30, rotate: '8deg'   },
+  { icon: '🍋', top: 20,   right: 100,size: 26, rotate: '12deg'  },
+  { icon: '🐾', top: 900,  left: 80,  size: 24, rotate: '0deg'   },
+  { icon: '🌻', top: 900,  left: 180, size: 30, rotate: '8deg'   },
+  { icon: '🍋', top: 900,  right: 80, size: 26, rotate: '-8deg'  },
+]
+
 // SCREEN: 'welcome' | 'staffLogin' | 'ownerSetup' | 'forgotPassword' | 'resetPassword'
 export default function WelcomeScreen() {
   const [screen, setScreen] = useState('welcome')
@@ -22,6 +65,7 @@ export default function WelcomeScreen() {
   const [lang, setLang] = useState('en')
   const [biometricCustomer, setBiometricCustomer] = useState(null)
   const [biometricLabel, setBiometricLabel] = useState('Biometric')
+  const [greeting] = useState(getGreeting())
 
   // Staff login fields
   const [phone, setPhone] = useState('')
@@ -175,11 +219,23 @@ export default function WelcomeScreen() {
   if (screen === 'welcome') {
     return (
       <View style={s.welcomeRoot}>
+
+        {/* Decorative background icons */}
+        <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+          {BG_ICONS.map((item, i) => (
+            <Text key={i} style={[s.bgIcon, {
+              top: item.top, left: item.left, right: item.right, bottom: item.bottom,
+              fontSize: item.size, transform: [{ rotate: item.rotate }],
+            }]}>{item.icon}</Text>
+          ))}
+        </View>
+
         <TouchableOpacity onPress={toggleLang} style={s.langBtn}>
           <Text style={s.langText}>{lang === 'en' ? 'తె' : 'EN'}</Text>
         </TouchableOpacity>
 
         <View style={s.welcomeCenter}>
+          <Text style={s.greetingText}>{greeting} 👋</Text>
           <Text style={s.welcomeEmoji}>🐐</Text>
           <Text style={s.welcomeTitle}>{t.appName || 'KRUTHIK FARM'}</Text>
           <Text style={s.welcomeSub}>కృతిక్ ఫార్మ్ · Goat Farm</Text>
@@ -198,10 +254,7 @@ export default function WelcomeScreen() {
 
           <TouchableOpacity style={s.customerBtn} onPress={() => router.push('/customerlogin')}>
             <Text style={s.customerBtnEmoji}>🛒</Text>
-            <View>
-              <Text style={s.customerBtnTitle}>{biometricCustomer ? 'Login as Different Customer' : 'Customer Portal'}</Text>
-              <Text style={s.customerBtnSub}>Browse products & view orders</Text>
-            </View>
+            <Text style={s.customerBtnTitle}>{biometricCustomer ? 'Login as Different Customer' : 'Customer Portal'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity onPress={() => setScreen('staffLogin')} style={s.staffLink}>
@@ -217,7 +270,13 @@ export default function WelcomeScreen() {
     return (
       <KeyboardAvoidingView style={s.formRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={s.formScroll} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity onPress={() => setScreen('welcome')} style={s.backBtn}>
+            <Text style={s.backText}>← Back</Text>
+          </TouchableOpacity>
           <View style={s.formCard}>
+            <Text style={s.formEmoji}>🐐</Text>
+            <Text style={s.formTitle}>KRUTHIK FARM</Text>
+            <Text style={s.formSub}>Staff Login</Text>
             <Text style={s.label}>{t.phone || 'Phone'}</Text>
             <TextInput style={s.input} value={phone} onChangeText={setPhone}
               keyboardType="phone-pad" maxLength={10}
@@ -367,26 +426,28 @@ const s = StyleSheet.create({
   loadingScreen: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0fdf4' },
 
   // Welcome
-  welcomeRoot: { flex: 1, backgroundColor: '#166534', justifyContent: 'center', alignItems: 'center', padding: 24 },
-  langBtn: { position: 'absolute', top: 56, right: 24, backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20 },
-  langText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  welcomeRoot: { flex: 1, backgroundColor: '#dcfce7', justifyContent: 'center', alignItems: 'center', padding: 24 },
+  bgIcon: { position: 'absolute', opacity: 0.35 },
+  langBtn: { position: 'absolute', top: 56, right: 24, backgroundColor: 'rgba(22,101,52,0.12)', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20 },
+  langText: { color: '#166534', fontWeight: '700', fontSize: 14 },
   welcomeCenter: { width: '100%', alignItems: 'center' },
+  greetingText: { fontSize: 13, color: '#166534', fontWeight: '600', marginBottom: 16, letterSpacing: 0.5 },
   welcomeEmoji: { fontSize: 64, marginBottom: 10 },
-  welcomeTitle: { fontSize: 28, fontWeight: '800', color: '#fff', marginBottom: 4 },
-  welcomeSub: { fontSize: 14, color: '#86efac', marginBottom: 40 },
+  welcomeTitle: { fontSize: 28, fontWeight: '800', color: '#14532d', marginBottom: 4 },
+  welcomeSub: { fontSize: 14, color: '#6b7280', marginBottom: 40 },
 
   biometricBtn: { width: '100%', backgroundColor: '#14532d', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14, borderWidth: 2, borderColor: '#4ade80' },
   biometricEmoji: { fontSize: 32 },
   biometricTitle: { fontSize: 16, fontWeight: '800', color: '#fff' },
   biometricSub: { fontSize: 12, color: '#86efac', marginTop: 2 },
   biometricArrow: { color: '#4ade80', fontSize: 28, fontWeight: '300' },
-  customerBtn: { width: '100%', backgroundColor: '#fff', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
+  customerBtn: { width: '100%', backgroundColor: '#166534', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 14, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 8, elevation: 4 },
   customerBtnEmoji: { fontSize: 32 },
-  customerBtnTitle: { fontSize: 16, fontWeight: '800', color: '#14532d' },
+  customerBtnTitle: { fontSize: 16, fontWeight: '800', color: '#fff' },
   customerBtnSub: { fontSize: 12, color: '#6b7280', marginTop: 2 },
 
   staffLink: { marginTop: 28, paddingVertical: 8, paddingHorizontal: 20 },
-  staffLinkText: { color: 'rgba(255,255,255,0.4)', fontSize: 13, fontWeight: '500', textAlign: 'center' },
+  staffLinkText: { color: 'rgba(0,0,0,0.3)', fontSize: 13, fontWeight: '500', textAlign: 'center' },
 
   // Form screens
   formRoot: { flex: 1, backgroundColor: '#f0fdf4' },
