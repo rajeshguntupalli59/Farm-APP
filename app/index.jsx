@@ -204,12 +204,8 @@ export default function WelcomeScreen() {
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={s.staffBtn} onPress={() => setScreen('staffLogin')}>
-            <Text style={s.staffBtnEmoji}>🔑</Text>
-            <View>
-              <Text style={s.staffBtnTitle}>Farm Staff Login</Text>
-              <Text style={s.staffBtnSub}>Owner, Manager & Employees</Text>
-            </View>
+          <TouchableOpacity onPress={() => setScreen('staffLogin')} style={s.staffLink}>
+            <Text style={s.staffLinkText}>Staff Login</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -401,10 +397,8 @@ const s = StyleSheet.create({
   customerBtnTitle: { fontSize: 16, fontWeight: '800', color: '#14532d' },
   customerBtnSub: { fontSize: 12, color: '#6b7280', marginTop: 2 },
 
-  staffBtn: { width: '100%', backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  staffBtnEmoji: { fontSize: 32 },
-  staffBtnTitle: { fontSize: 16, fontWeight: '800', color: '#fff' },
-  staffBtnSub: { fontSize: 12, color: '#86efac', marginTop: 2 },
+  staffLink: { marginTop: 28, paddingVertical: 8, paddingHorizontal: 20 },
+  staffLinkText: { color: 'rgba(255,255,255,0.4)', fontSize: 13, fontWeight: '500', textAlign: 'center' },
 
   // Form screens
   formRoot: { flex: 1, backgroundColor: '#f0fdf4' },
