@@ -19,6 +19,52 @@ const STATUS = {
   CANCELLED:  { label: 'Cancelled',  color: '#991b1b', bg: '#fee2e2' },
 }
 
+const PROGRESS_STEPS = [
+  { key: 'PENDING',    label: 'Placed' },
+  { key: 'CONFIRMED',  label: 'Confirmed' },
+  { key: 'PROCESSING', label: 'Preparing' },
+  { key: 'SHIPPED',    label: 'Shipped' },
+  { key: 'COMPLETED',  label: 'Delivered' },
+]
+
+function OrderProgressBar({ status }) {
+  if (status === 'CANCELLED') return (
+    <View style={{ backgroundColor: '#fee2e2', borderRadius: 8, padding: 8, marginBottom: 10, alignItems: 'center' }}>
+      <Text style={{ color: '#dc2626', fontWeight: '700', fontSize: 12 }}>✕ Order Cancelled</Text>
+    </View>
+  )
+  const currentIdx = PROGRESS_STEPS.findIndex(s => s.key === status)
+  return (
+    <View style={{ marginBottom: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        {PROGRESS_STEPS.map((step, idx) => {
+          const done = idx <= currentIdx
+          const isLast = idx === PROGRESS_STEPS.length - 1
+          return (
+            <View key={step.key} style={{ flex: isLast ? 0 : 1, flexDirection: 'row', alignItems: 'flex-start' }}>
+              <View style={{ alignItems: 'center' }}>
+                <View style={{
+                  width: 22, height: 22, borderRadius: 11,
+                  backgroundColor: done ? '#166534' : '#e5e7eb',
+                  alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{done ? '✓' : ''}</Text>
+                </View>
+                <Text style={{ fontSize: 8, color: done ? '#166534' : '#9ca3af', marginTop: 3, fontWeight: done ? '700' : '400', textAlign: 'center', width: 44 }}>
+                  {step.label}
+                </Text>
+              </View>
+              {!isLast && (
+                <View style={{ flex: 1, height: 2, backgroundColor: idx < currentIdx ? '#166534' : '#e5e7eb', marginTop: 10 }} />
+              )}
+            </View>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
 export default function CustomerPortalScreen() {
   const [customer, setCustomer] = useState(null)
   const [orders, setOrders] = useState([])
@@ -258,6 +304,7 @@ export default function CustomerPortalScreen() {
           const balance = Math.max(0, (order.totalPrice || 0) - (order.paidAmount || 0))
           return (
             <View key={order.id} style={s.orderCard}>
+              <OrderProgressBar status={order.status} />
               <View style={s.orderTop}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
                   <Text style={{ fontSize: 20 }}>{order.product?.category?.emoji || '📦'}</Text>

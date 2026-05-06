@@ -794,6 +794,7 @@ export default function CatalogTab() {
 
       {/* ── Add Category Modal ── */}
       <Modal visible={showAddCat} animationType="slide" transparent onRequestClose={() => setShowAddCat(false)}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={s.modalOverlay}>
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>➕ Add Category</Text>
@@ -841,6 +842,7 @@ export default function CatalogTab() {
             </View>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   )
