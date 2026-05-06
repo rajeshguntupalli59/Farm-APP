@@ -217,15 +217,7 @@ export default function WelcomeScreen() {
     return (
       <KeyboardAvoidingView style={s.formRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={s.formScroll} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={() => setScreen('welcome')} style={s.backBtn}>
-            <Text style={s.backText}>← Back</Text>
-          </TouchableOpacity>
-
           <View style={s.formCard}>
-            <Text style={s.formEmoji}>🔑</Text>
-            <Text style={s.formTitle}>Staff Login</Text>
-            <Text style={s.formSub}>Owner · Manager · Employee</Text>
-
             <Text style={s.label}>{t.phone || 'Phone'}</Text>
             <TextInput style={s.input} value={phone} onChangeText={setPhone}
               keyboardType="phone-pad" maxLength={10}
@@ -239,16 +231,12 @@ export default function WelcomeScreen() {
               onPress={handleStaffLogin} disabled={loading}>
               {loading
                 ? <ActivityIndicator color="#fff" />
-                : <Text style={s.primaryBtnText}>{t.login || 'Login'}</Text>
+                : <Text style={s.primaryBtnText}>Login</Text>
               }
             </TouchableOpacity>
 
             <TouchableOpacity onPress={() => { setResetPhone(phone); setScreen('forgotPassword') }} style={s.forgotLink}>
               <Text style={s.forgotLinkText}>Forgot Password?</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={() => setScreen('ownerSetup')} style={s.setupLink}>
-              <Text style={s.setupLinkText}>First time? Set up Owner account →</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
