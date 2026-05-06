@@ -175,7 +175,7 @@ export default function DeliveryScreen() {
   }
 
   const openWhatsApp = (phone, trackingCode, status) => {
-    const msg = `Hello! Your Kruthik Farm order (Tracking: ${trackingCode}) is now ${status}. Thank you!`
+    const msg = `Hello! Your KRUTHIK FARM order (Tracking: ${trackingCode}) is now ${status}. Thank you!`
     Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`)
   }
 

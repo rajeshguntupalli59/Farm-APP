@@ -103,7 +103,7 @@ export default function OrdersTab() {
       const date = new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
       const html = `
         <html><body style="font-family:sans-serif;padding:24px;max-width:400px;margin:auto">
-          <h2 style="color:#166534;margin:0">Kruthik Farm</h2>
+          <h2 style="color:#166534;margin:0">KRUTHIK FARM</h2>
           <p style="color:#6b7280;margin:4px 0 20px">Receipt #${o.id} &nbsp;·&nbsp; ${date}</p>
           <hr style="border:none;border-top:1px solid #e5e7eb"/>
           <table style="width:100%;margin:16px 0;border-collapse:collapse">

@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert, Image } from 'react-native'
+import { useState, useEffect, useRef } from 'react'
+import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert, Image, KeyboardAvoidingView, Platform } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import * as SecureStore from 'expo-secure-store'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -26,6 +26,8 @@ export default function AddProductScreen() {
   const [photo, setPhoto] = useState(null)
   const [existingPhotoUrl, setExistingPhotoUrl] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [translating, setTranslating] = useState(false)
+  const translateTimer = useRef(null)
 
   const t = strings[lang]
 
@@ -62,6 +64,31 @@ export default function AddProductScreen() {
       Alert.alert('Error', 'Failed to load product')
       router.back()
     }
+  }
+
+  const handleNameChange = (val) => {
+    setName(val)
+    // 1. Try local dictionary first (instant)
+    const dictResult = suggestTelugu(val)
+    if (dictResult) {
+      setNameTelugu(prev => prev || dictResult)
+      return
+    }
+    // 2. Debounce API translation for anything not in dictionary
+    if (translateTimer.current) clearTimeout(translateTimer.current)
+    if (val.trim().length < 3) return
+    translateTimer.current = setTimeout(async () => {
+      setTranslating(true)
+      try {
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(val.trim())}&langpair=en|te`)
+        const data = await res.json()
+        const translated = data.responseData?.translatedText
+        if (data.responseStatus === 200 && translated && translated.toLowerCase() !== val.toLowerCase()) {
+          setNameTelugu(prev => prev || translated)
+        }
+      } catch {}
+      finally { setTranslating(false) }
+    }, 700)
   }
 
   const pickImage = async () => {
@@ -106,7 +133,8 @@ export default function AddProductScreen() {
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Text style={styles.backText}>← Back</Text>
@@ -120,19 +148,17 @@ export default function AddProductScreen() {
           <TextInput
             style={styles.input}
             value={name}
-            onChangeText={val => {
-              setName(val)
-              const suggested = suggestTelugu(val)
-              if (suggested) setNameTelugu(prev => prev || suggested)
-            }}
+            onChangeText={handleNameChange}
             placeholder="e.g. Fresh Goat Meat"
             placeholderTextColor="#9ca3af"
           />
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>{t.name} (Telugu)</Text>
-          <TextInput style={styles.input} value={nameTelugu} onChangeText={setNameTelugu} placeholder="e.g. మేక మాంసం" placeholderTextColor="#9ca3af" />
+          <Text style={styles.label}>
+            {t.name} (Telugu){translating ? '  🔄 translating...' : ''}
+          </Text>
+          <TextInput style={styles.input} value={nameTelugu} onChangeText={setNameTelugu} placeholder="auto-filled or type manually" placeholderTextColor="#9ca3af" />
         </View>
 
         <View style={styles.field}>
@@ -213,6 +239,7 @@ export default function AddProductScreen() {
         </TouchableOpacity>
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   )
 }
 

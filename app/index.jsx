@@ -181,7 +181,7 @@ export default function WelcomeScreen() {
 
         <View style={s.welcomeCenter}>
           <Text style={s.welcomeEmoji}>🐐</Text>
-          <Text style={s.welcomeTitle}>{t.appName || 'Kruthik Farm'}</Text>
+          <Text style={s.welcomeTitle}>{t.appName || 'KRUTHIK FARM'}</Text>
           <Text style={s.welcomeSub}>కృతిక్ ఫార్మ్ · Goat Farm</Text>
 
           {/* Biometric quick-login if previously set up */}

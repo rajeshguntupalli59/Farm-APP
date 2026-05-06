@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { View, Text, ScrollView, StyleSheet, RefreshControl, TouchableOpacity, TextInput, Modal, Alert } from 'react-native'
+import { View, Text, ScrollView, StyleSheet, RefreshControl, TouchableOpacity, TextInput, Modal, Alert, KeyboardAvoidingView, Platform } from 'react-native'
 import { router } from 'expo-router'
 import { getInventory, addInventoryItem, updateInventoryStock } from './api'
 
@@ -157,7 +157,9 @@ export default function InventoryScreen() {
 
       {/* Add Item Modal */}
       <Modal visible={modalVisible} animationType="slide" transparent>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.modalOverlay}>
+          <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }} keyboardShouldPersistTaps="handled">
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>Add Inventory Item</Text>
             <TextInput style={styles.input} placeholder="Item Name *" placeholderTextColor="#9ca3af" value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} />
@@ -192,12 +194,15 @@ export default function InventoryScreen() {
               </TouchableOpacity>
             </View>
           </View>
+          </ScrollView>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Adjust Stock Modal */}
       {adjustModal && (
         <Modal visible={!!adjustModal} animationType="slide" transparent>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalBox}>
               <Text style={styles.modalTitle}>
@@ -219,6 +224,7 @@ export default function InventoryScreen() {
               </View>
             </View>
           </View>
+          </KeyboardAvoidingView>
         </Modal>
       )}
     </View>

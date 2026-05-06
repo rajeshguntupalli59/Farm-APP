@@ -140,7 +140,7 @@ export default function CustomerLoginScreen() {
 
         <View style={s.logoArea}>
           <Text style={s.logoEmoji}>🐐</Text>
-          <Text style={s.logoTitle}>Kruthik Farm</Text>
+          <Text style={s.logoTitle}>KRUTHIK FARM</Text>
           <Text style={s.logoSub}>కృతిక్ ఫార్మ్ · Customer Portal</Text>
         </View>
 

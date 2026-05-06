@@ -128,4 +128,22 @@ export const placeCustomerOrder = (data) => customerApi.post('/customers/me/orde
 export const cancelMyOrder = (id) => customerApi.patch(`/customers/me/orders/${id}/cancel`)
 export const savePushToken = (pushToken) => customerApi.post('/customers/me/push-token', { pushToken })
 
+// SETTINGS
+export const getSettings = () => axios.get(`${API_URL}/settings`)
+export const updateSettings = (data) => api.put('/settings', data)
+
+// REVIEWS
+export const getProductReviews = (productId) => axios.get(`${API_URL}/reviews/product/${productId}`)
+export const addReview = (data) => customerApi.post('/reviews', data)
+export const getAllReviews = () => api.get('/reviews')
+export const hideReview = (id) => api.patch(`/reviews/${id}/hide`)
+export const restoreReview = (id) => api.patch(`/reviews/${id}/restore`)
+
+// BOOKINGS
+export const placeBooking = (data) => customerApi.post('/bookings', data)
+export const getMyBookings = () => customerApi.get('/bookings/me')
+export const cancelBooking = (id) => customerApi.patch(`/bookings/me/${id}/cancel`)
+export const getAllBookings = () => api.get('/bookings')
+export const updateBooking = (id, data) => api.put(`/bookings/${id}`, data)
+
 export default api

@@ -65,6 +65,19 @@ export default function MoreTab() {
         { emoji: '📊', label: t.reports, route: '/reports', show: isOwner },
       ]
     },
+    {
+      title: 'Customers',
+      items: [
+        { emoji: '📅', label: 'Animal Bookings', route: '/staffbookings', show: isManager },
+        { emoji: '⭐', label: 'Reviews', route: '/staffreviews', show: isManager },
+      ]
+    },
+    {
+      title: 'App',
+      items: [
+        { emoji: '⚙️', label: 'Settings', route: '/settings', show: isOwner },
+      ]
+    },
   ]
 
   return (
@@ -126,7 +139,7 @@ export default function MoreTab() {
           <Text style={s.logoutText}>🚪 {t.logout}</Text>
         </TouchableOpacity>
 
-        <Text style={s.version}>Kruthik Farm v1.0</Text>
+        <Text style={s.version}>KRUTHIK FARM v1.0</Text>
       </View>
     </ScrollView>
   )

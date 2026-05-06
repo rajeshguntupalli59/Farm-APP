@@ -2,11 +2,11 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { useFocusEffect } from 'expo-router'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  RefreshControl, Alert, Linking
+  RefreshControl, Alert, Linking, Modal, TextInput, ActivityIndicator
 } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 import { router } from 'expo-router'
-import { getMyOrders, cancelMyOrder, savePushToken } from './api'
+import { getMyOrders, cancelMyOrder, savePushToken, placeCustomerOrder, getMyBookings, cancelBooking, addReview } from './api'
 import * as Biometric from '../lib/biometric'
 import { getPushToken } from '../lib/notifications'
 
@@ -22,7 +22,12 @@ const STATUS = {
 export default function CustomerPortalScreen() {
   const [customer, setCustomer] = useState(null)
   const [orders, setOrders] = useState([])
+  const [bookings, setBookings] = useState([])
   const [refreshing, setRefreshing] = useState(false)
+  const [reviewModal, setReviewModal] = useState(null)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewComment, setReviewComment] = useState('')
+  const [submittingReview, setSubmittingReview] = useState(false)
 
   const mountedRef = useRef(false)
   useFocusEffect(useCallback(() => {
@@ -40,8 +45,12 @@ export default function CustomerPortalScreen() {
 
   const fetchOrders = async () => {
     try {
-      const res = await getMyOrders()
-      setOrders(res.data.orders || [])
+      const [ordersRes, bookingsRes] = await Promise.all([
+        getMyOrders(),
+        getMyBookings().catch(() => ({ data: { bookings: [] } })),
+      ])
+      setOrders(ordersRes.data.orders || [])
+      setBookings(bookingsRes.data.bookings || [])
     } catch (err) {
       if (err.response?.status === 401) {
         await SecureStore.deleteItemAsync('customerToken')
@@ -90,6 +99,69 @@ export default function CustomerPortalScreen() {
     ])
   }
 
+  const handleTrack = (order) => {
+    if (order.shipment?.trackingCode) {
+      router.push({ pathname: '/track', params: { code: order.shipment.trackingCode } })
+    } else {
+      Alert.alert('Not Shipped Yet', 'Your order is being prepared. Tracking details will be available once it is dispatched.')
+    }
+  }
+
+  const handleCancelBooking = (booking) => {
+    Alert.alert('Cancel Booking', `Cancel booking for ${booking.animal?.name}?`, [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Yes, Cancel', style: 'destructive',
+        onPress: async () => {
+          try {
+            await cancelBooking(booking.id)
+            setBookings(prev => prev.map(b => b.id === booking.id ? { ...b, status: 'CANCELLED' } : b))
+          } catch (err) {
+            Alert.alert('Error', err.response?.data?.message || 'Failed to cancel booking')
+          }
+        },
+      },
+    ])
+  }
+
+  const handleSubmitReview = async () => {
+    if (!reviewModal) return
+    setSubmittingReview(true)
+    try {
+      await addReview({ productId: reviewModal.product.id, rating: reviewRating, comment: reviewComment })
+      setReviewModal(null)
+      setReviewRating(5)
+      setReviewComment('')
+      Alert.alert('✅ Review Submitted!', 'Thank you for your feedback.')
+    } catch (err) {
+      Alert.alert('Error', err.response?.data?.message || 'Failed to submit review')
+    } finally {
+      setSubmittingReview(false)
+    }
+  }
+
+  const handleReorder = (order) => {
+    Alert.alert(
+      'Repeat Order',
+      `Order ${order.quantity} ${order.product?.unit} of ${order.product?.name} again?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reorder', style: 'default',
+          onPress: async () => {
+            try {
+              await placeCustomerOrder({ productId: order.product.id, quantity: order.quantity, note: 'Repeat order' })
+              Alert.alert('✅ Order Placed!', `Reorder for ${order.product?.name} placed!`)
+              fetchOrders()
+            } catch (err) {
+              Alert.alert('Error', err.response?.data?.message || 'Failed to reorder.')
+            }
+          },
+        },
+      ]
+    )
+  }
+
   const whatsApp = (order) => {
     const msg = `Hi, I'm ${customer?.name} (${customer?.phone}). Query about order #${order.id} for ${order.product?.name}. Status: ${order.status}`
     Linking.openURL(`https://wa.me/918897132032?text=${encodeURIComponent(msg)}`)
@@ -112,7 +184,7 @@ export default function CustomerPortalScreen() {
           </TouchableOpacity>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={s.headerTitle}>🐐 Kruthik Farm</Text>
+          <Text style={s.headerTitle}>🐐 KRUTHIK FARM</Text>
           <Text style={s.headerSub}>Customer Portal</Text>
         </View>
         <TouchableOpacity onPress={handleLogout} style={s.logoutBtn}>
@@ -234,10 +306,19 @@ export default function CustomerPortalScreen() {
                       <Text style={s.cancelOrderText}>✕ Cancel</Text>
                     </TouchableOpacity>
                   )}
-                  {order.shipment?.trackingCode && (
-                    <TouchableOpacity style={s.trackOrderBtn}
-                      onPress={() => router.push({ pathname: '/track', params: { code: order.shipment.trackingCode } })}>
+                  {!['PENDING', 'CANCELLED'].includes(order.status) && (
+                    <TouchableOpacity style={s.trackOrderBtn} onPress={() => handleTrack(order)}>
                       <Text style={s.trackOrderText}>🚚 Track</Text>
+                    </TouchableOpacity>
+                  )}
+                  {order.status === 'COMPLETED' && (
+                    <TouchableOpacity style={s.reorderBtn} onPress={() => handleReorder(order)}>
+                      <Text style={s.reorderBtnText}>🔁 Reorder</Text>
+                    </TouchableOpacity>
+                  )}
+                  {order.status === 'COMPLETED' && order.product?.id && (
+                    <TouchableOpacity style={s.reviewBtn} onPress={() => { setReviewModal(order); setReviewRating(5); setReviewComment('') }}>
+                      <Text style={s.reviewBtnText}>⭐ Review</Text>
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity style={s.queryBtn} onPress={() => whatsApp(order)}>
@@ -248,8 +329,99 @@ export default function CustomerPortalScreen() {
             </View>
           )
         })}
+        {/* Bookings section */}
+        {bookings.length > 0 && (
+          <>
+            <Text style={[s.sectionTitle, { marginTop: 8 }]}>📅 My Animal Bookings ({bookings.length})</Text>
+            {bookings.map(b => {
+              const bSt = {
+                PENDING:   { label: 'Pending',   color: '#92400e', bg: '#fef3c7' },
+                CONFIRMED: { label: 'Confirmed', color: '#1e40af', bg: '#dbeafe' },
+                COMPLETED: { label: 'Completed', color: '#166534', bg: '#dcfce7' },
+                CANCELLED: { label: 'Cancelled', color: '#991b1b', bg: '#fee2e2' },
+              }[b.status] || { label: b.status, color: '#374151', bg: '#f3f4f6' }
+              return (
+                <View key={b.id} style={s.orderCard}>
+                  <View style={s.orderTop}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.orderName}>🐐 {b.animal?.name}</Text>
+                      <Text style={s.orderNameTe}>{b.animal?.type}{b.animal?.breed ? ` · ${b.animal.breed}` : ''}</Text>
+                    </View>
+                    <View style={[s.statusBadge, { backgroundColor: bSt.bg }]}>
+                      <Text style={[s.statusText, { color: bSt.color }]}>{bSt.label}</Text>
+                    </View>
+                  </View>
+                  <Text style={{ fontSize: 13, color: '#374151', marginBottom: 6 }}>
+                    📅 Event: <Text style={{ fontWeight: '700' }}>{new Date(b.eventDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+                  </Text>
+                  {b.notes ? <Text style={s.noteText}>📝 {b.notes}</Text> : null}
+                  {['PENDING', 'CONFIRMED'].includes(b.status) && (
+                    <View style={s.orderFooter}>
+                      <Text style={s.orderDate}></Text>
+                      <TouchableOpacity style={s.cancelOrderBtn} onPress={() => handleCancelBooking(b)}>
+                        <Text style={s.cancelOrderText}>✕ Cancel Booking</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              )
+            })}
+          </>
+        )}
+
         <View style={{ height: 30 }} />
       </ScrollView>
+
+      {/* Review Modal */}
+      <Modal visible={!!reviewModal} animationType="slide" transparent onRequestClose={() => setReviewModal(null)}>
+        <View style={s.modalOverlay}>
+          <View style={s.modalBox}>
+            {reviewModal && (
+              <>
+                <View style={s.modalHeaderRow}>
+                  <Text style={s.modalTitle}>⭐ Leave a Review</Text>
+                  <TouchableOpacity onPress={() => setReviewModal(null)}>
+                    <Text style={s.modalX}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+                <Text style={{ fontSize: 14, color: '#374151', marginBottom: 14 }}>
+                  {reviewModal.product?.category?.emoji || '📦'} {reviewModal.product?.name}
+                </Text>
+                <Text style={s.label}>Your Rating *</Text>
+                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                  {[1,2,3,4,5].map(n => (
+                    <TouchableOpacity key={n} onPress={() => setReviewRating(n)}>
+                      <Text style={{ fontSize: 30, opacity: n <= reviewRating ? 1 : 0.25 }}>⭐</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+                <Text style={s.label}>Comment (optional)</Text>
+                <TextInput
+                  style={[s.input, { height: 80, textAlignVertical: 'top' }]}
+                  value={reviewComment}
+                  onChangeText={setReviewComment}
+                  placeholder="How was your experience?"
+                  multiline
+                />
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+                  <TouchableOpacity style={s.cancelBtn} onPress={() => setReviewModal(null)}>
+                    <Text style={s.cancelText}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[s.saveBtn, submittingReview && { opacity: 0.6 }]}
+                    onPress={handleSubmitReview}
+                    disabled={submittingReview}
+                  >
+                    {submittingReview
+                      ? <ActivityIndicator color="#fff" size="small" />
+                      : <Text style={s.saveText}>Submit Review</Text>}
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   )
 }
@@ -306,4 +478,20 @@ const s = StyleSheet.create({
   cancelOrderText: { fontSize: 12, color: '#dc2626', fontWeight: '700' },
   trackOrderBtn: { backgroundColor: '#dbeafe', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8 },
   trackOrderText: { fontSize: 12, color: '#1e40af', fontWeight: '700' },
+  reorderBtn: { backgroundColor: '#ede9fe', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8 },
+  reorderBtnText: { fontSize: 12, color: '#6b21a8', fontWeight: '700' },
+  reviewBtn: { backgroundColor: '#fef9c3', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8 },
+  reviewBtnText: { fontSize: 12, color: '#92400e', fontWeight: '700' },
+  // Modal
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  modalBox: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, paddingBottom: 44, maxHeight: '85%' },
+  modalHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#14532d' },
+  modalX: { fontSize: 22, color: '#9ca3af' },
+  label: { fontSize: 12, fontWeight: '600', color: '#374151', marginBottom: 4, marginTop: 4 },
+  input: { backgroundColor: '#f9fafb', borderWidth: 1, borderColor: '#d1d5db', borderRadius: 10, padding: 12, fontSize: 15, color: '#111827', marginBottom: 4 },
+  cancelBtn: { flex: 1, backgroundColor: '#f3f4f6', borderRadius: 10, padding: 14, alignItems: 'center' },
+  cancelText: { color: '#374151', fontWeight: '600', fontSize: 15 },
+  saveBtn: { flex: 2, backgroundColor: '#166534', borderRadius: 10, padding: 14, alignItems: 'center' },
+  saveText: { color: '#fff', fontWeight: '700', fontSize: 15 },
 })
